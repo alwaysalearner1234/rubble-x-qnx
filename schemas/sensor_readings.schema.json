@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alwaysalearner1234/rubble-x-qnx/schemas/sensor_readings.schema.json",
+  "title": "Sensor readings",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "simulated",
+    "timestampMs",
+    "robotId",
+    "readings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "simulated": {
+      "const": true,
+      "description": "All telemetry, sensor and medical values are SIMULATED."
+    },
+    "timestampMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sender clock, ms since mission start."
+    },
+    "robotId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "readings": {
+      "type": "object",
+      "required": [
+        "thermal",
+        "acoustic",
+        "co2",
+        "lidar"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "thermal": {
+          "type": "object",
+          "required": [
+            "value",
+            "unit",
+            "status",
+            "updatedAtMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "degC"
+            },
+            "status": {
+              "enum": [
+                "IDLE",
+                "ACTIVE",
+                "SIGNAL",
+                "PATTERN",
+                "WARNING",
+                "ERROR",
+                "STALE"
+              ]
+            },
+            "updatedAtMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "acoustic": {
+          "type": "object",
+          "required": [
+            "value",
+            "unit",
+            "status",
+            "updatedAtMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "dB"
+            },
+            "status": {
+              "enum": [
+                "IDLE",
+                "ACTIVE",
+                "SIGNAL",
+                "PATTERN",
+                "WARNING",
+                "ERROR",
+                "STALE"
+              ]
+            },
+            "updatedAtMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "co2": {
+          "type": "object",
+          "required": [
+            "value",
+            "unit",
+            "status",
+            "updatedAtMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "ppm"
+            },
+            "status": {
+              "enum": [
+                "IDLE",
+                "ACTIVE",
+                "SIGNAL",
+                "PATTERN",
+                "WARNING",
+                "ERROR",
+                "STALE"
+              ]
+            },
+            "updatedAtMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "lidar": {
+          "type": "object",
+          "required": [
+            "value",
+            "unit",
+            "status",
+            "updatedAtMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "m"
+            },
+            "status": {
+              "enum": [
+                "IDLE",
+                "ACTIVE",
+                "SIGNAL",
+                "PATTERN",
+                "WARNING",
+                "ERROR",
+                "STALE"
+              ]
+            },
+            "updatedAtMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "instability": {
+          "type": "object",
+          "required": [
+            "value",
+            "unit",
+            "status",
+            "updatedAtMs"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "index"
+            },
+            "status": {
+              "enum": [
+                "IDLE",
+                "ACTIVE",
+                "SIGNAL",
+                "PATTERN",
+                "WARNING",
+                "ERROR",
+                "STALE"
+              ]
+            },
+            "updatedAtMs": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "description": "0-10 structural instability"
+        }
+      }
+    }
+  }
+}

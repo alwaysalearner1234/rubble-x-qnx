@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "simulated": true,
+  "timestampMs": 120500,
+  "robotId": "rx-01",
+  "readings": {
+    "thermal": {
+      "value": 34.5,
+      "unit": "degC",
+      "status": "SIGNAL",
+      "updatedAtMs": 120500
+    },
+    "acoustic": {
+      "value": 52,
+      "unit": "dB",
+      "status": "PATTERN",
+      "updatedAtMs": 120500
+    },
+    "co2": {
+      "value": 1250,
+      "unit": "ppm",
+      "status": "SIGNAL",
+      "updatedAtMs": 120500
+    },
+    "lidar": {
+      "value": 1.4,
+      "unit": "m",
+      "status": "ACTIVE",
+      "updatedAtMs": 120500
+    },
+    "instability": {
+      "value": 2,
+      "unit": "index",
+      "status": "ACTIVE",
+      "updatedAtMs": 120500
+    }
+  }
+}

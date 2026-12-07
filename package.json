@@ -1,0 +1,12 @@
+{
+  "name": "rubble-x-qnx",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate:schemas": "node scripts/validate-schemas.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.1"
+  }
+}

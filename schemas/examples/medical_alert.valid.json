@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0",
+  "simulated": true,
+  "timestampMs": 123000,
+  "alertId": "med-001",
+  "incidentId": "inc-001",
+  "triage": "UNASSESSED",
+  "clinicianApproved": false,
+  "escalate": false,
+  "label": "SIMULATED — Not a Medical Diagnosis",
+  "vitals": {
+    "heartRateBpm": 112,
+    "respirationRateBpm": 24,
+    "conscious": true,
+    "traumaFlags": [
+      "LEG_ENTRAPMENT"
+    ]
+  }
+}

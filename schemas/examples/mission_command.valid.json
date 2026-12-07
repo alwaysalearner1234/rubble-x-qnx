@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "1.0",
+  "simulated": true,
+  "timestampMs": 121000,
+  "commandId": "cmd-0042",
+  "robotId": "rx-01",
+  "type": "MOVE",
+  "origin": "AI_AGENT",
+  "params": {
+    "velocity": 0.5,
+    "target": [
+      6,
+      0,
+      -4
+    ]
+  }
+}
