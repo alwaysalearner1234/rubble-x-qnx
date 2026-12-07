@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alwaysalearner1234/rubble-x-qnx/schemas/hitl_approval.schema.json",
+  "title": "HITL approval",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "simulated",
+    "timestampMs",
+    "approvalId",
+    "commandId",
+    "kind",
+    "decision",
+    "reasoning"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "simulated": {
+      "const": true,
+      "description": "All telemetry, sensor and medical values are SIMULATED."
+    },
+    "timestampMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sender clock, ms since mission start."
+    },
+    "approvalId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "ENTER_UNSTABLE_ZONE",
+        "FIRST_AID_DELIVERY",
+        "DEBRIS_CLEARANCE"
+      ]
+    },
+    "decision": {
+      "enum": [
+        "PENDING",
+        "APPROVED",
+        "REJECTED",
+        "EXPIRED"
+      ]
+    },
+    "reasoning": {
+      "type": "string",
+      "description": "AI rationale shown to the operator."
+    },
+    "decidedBy": {
+      "type": "string"
+    },
+    "decidedAtMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          }
+        },
+        "required": [
+          "decision"
+        ]
+      },
+      "then": {
+        "required": [
+          "decidedBy",
+          "decidedAtMs"
+        ]
+      }
+    }
+  ]
+}

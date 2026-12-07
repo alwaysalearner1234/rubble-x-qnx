@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "simulated": true,
+  "timestampMs": 122000,
+  "incidentId": "inc-001",
+  "status": "SIGNAL_MARKED",
+  "position": [
+    6,
+    0,
+    -4
+  ],
+  "sectorId": "B2",
+  "confidence": 78,
+  "evidence": [
+    "THERMAL",
+    "ACOUSTIC",
+    "CO2"
+  ],
+  "confirmedByOperator": false,
+  "accessNotes": "Void under slab, 0.8 m clearance"
+}

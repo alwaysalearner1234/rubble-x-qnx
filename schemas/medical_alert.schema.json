@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alwaysalearner1234/rubble-x-qnx/schemas/medical_alert.schema.json",
+  "title": "Medical alert",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "simulated",
+    "timestampMs",
+    "alertId",
+    "incidentId",
+    "triage",
+    "clinicianApproved",
+    "label"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "simulated": {
+      "const": true,
+      "description": "All telemetry, sensor and medical values are SIMULATED."
+    },
+    "timestampMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sender clock, ms since mission start."
+    },
+    "alertId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "incidentId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "triage": {
+      "enum": [
+        "UNASSESSED",
+        "CRITICAL_RED",
+        "URGENT_YELLOW",
+        "DELAYED_GREEN"
+      ]
+    },
+    "clinicianApproved": {
+      "type": "boolean",
+      "description": "Triage is advisory until true."
+    },
+    "escalate": {
+      "type": "boolean"
+    },
+    "label": {
+      "const": "SIMULATED — Not a Medical Diagnosis"
+    },
+    "vitals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "heartRateBpm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "respirationRateBpm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "conscious": {
+          "type": "boolean"
+        },
+        "traumaFlags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

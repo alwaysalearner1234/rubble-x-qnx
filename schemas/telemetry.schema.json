@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alwaysalearner1234/rubble-x-qnx/schemas/telemetry.schema.json",
+  "title": "Telemetry",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "simulated",
+    "timestampMs",
+    "robotId",
+    "pose",
+    "operatingMode",
+    "velocity",
+    "battery",
+    "linkQuality",
+    "controller"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "simulated": {
+      "const": true,
+      "description": "All telemetry, sensor and medical values are SIMULATED."
+    },
+    "timestampMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sender clock, ms since mission start."
+    },
+    "robotId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pose": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "z",
+        "heading"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        },
+        "heading": {
+          "type": "number",
+          "description": "radians, clockwise from above"
+        }
+      }
+    },
+    "operatingMode": {
+      "enum": [
+        "CRAWLING",
+        "ADAPTIVE",
+        "TRANSFORMING",
+        "SPHERICAL"
+      ]
+    },
+    "transformationProgress": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "description": "0 = hexapod, 100 = sealed sphere"
+    },
+    "velocity": {
+      "type": "number",
+      "minimum": 0,
+      "description": "m/s, 0 when stopped"
+    },
+    "battery": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "linkQuality": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "fault": {
+      "enum": [
+        "NONE",
+        "MOTOR_FAULT",
+        "COMMS_LOSS"
+      ]
+    },
+    "controller": {
+      "type": "object",
+      "required": [
+        "state",
+        "estopLatched",
+        "watchdogOk",
+        "lastHeartbeatMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "IDLE",
+            "RUNNING",
+            "SAFE_STOP",
+            "ESTOP"
+          ]
+        },
+        "estopLatched": {
+          "type": "boolean"
+        },
+        "watchdogOk": {
+          "type": "boolean"
+        },
+        "lastHeartbeatMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastRejectReason": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

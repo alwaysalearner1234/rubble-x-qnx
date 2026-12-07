@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0",
+  "simulated": true,
+  "timestampMs": 120500,
+  "robotId": "rx-01",
+  "pose": {
+    "x": 4.2,
+    "y": 0,
+    "z": -3.1,
+    "heading": 1.57
+  },
+  "operatingMode": "CRAWLING",
+  "transformationProgress": 0,
+  "velocity": 0.4,
+  "battery": 87,
+  "linkQuality": 96,
+  "fault": "NONE",
+  "controller": {
+    "state": "RUNNING",
+    "estopLatched": false,
+    "watchdogOk": true,
+    "lastHeartbeatMs": 120480
+  }
+}

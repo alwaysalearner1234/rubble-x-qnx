@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/alwaysalearner1234/rubble-x-qnx/schemas/mission_command.schema.json",
+  "title": "Mission command",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "simulated",
+    "timestampMs",
+    "commandId",
+    "robotId",
+    "type",
+    "origin"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "simulated": {
+      "const": true,
+      "description": "All telemetry, sensor and medical values are SIMULATED."
+    },
+    "timestampMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Sender clock, ms since mission start."
+    },
+    "commandId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "robotId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "DEPLOY",
+        "MOVE",
+        "TURN",
+        "SET_MODE",
+        "STOP",
+        "ESTOP",
+        "ESTOP_RESET",
+        "DOCK_POD",
+        "CLEAR_DEBRIS",
+        "DELIVER_FIRST_AID",
+        "ENTER_UNSTABLE_ZONE"
+      ]
+    },
+    "origin": {
+      "enum": [
+        "AI_AGENT",
+        "OPERATOR",
+        "SYSTEM"
+      ]
+    },
+    "params": {
+      "type": "object",
+      "properties": {
+        "velocity": {
+          "type": "number"
+        },
+        "turnRate": {
+          "type": "number"
+        },
+        "mode": {
+          "enum": [
+            "CRAWLING",
+            "ADAPTIVE",
+            "TRANSFORMING",
+            "SPHERICAL"
+          ]
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "[x, y, z] metres, scene frame."
+        },
+        "pod": {
+          "enum": [
+            "MEDICAL_POD",
+            "DEBRIS_GRIPPER_POD"
+          ]
+        }
+      }
+    },
+    "approvalId": {
+      "type": "string",
+      "description": "Required for consequential commands."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "CLEAR_DEBRIS",
+              "DELIVER_FIRST_AID",
+              "ENTER_UNSTABLE_ZONE"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "approvalId"
+        ]
+      }
+    }
+  ]
+}
