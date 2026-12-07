@@ -4,9 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "validate:schemas": "node scripts/validate-schemas.mjs"
+    "validate:schemas": "node scripts/validate-schemas.mjs",
+    "test:agent": "node --test \"ai-agent/tests/*.test.ts\""
   },
   "devDependencies": {
     "ajv": "^8.17.1"
   }
 }
+
