@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "validate:schemas": "node scripts/validate-schemas.mjs",
-    "test:agent": "node --test \"ai-agent/tests/*.test.ts\""
+    "test:agent": "node --test \"ai-agent/tests/*.test.ts\"",
+    "start:rescue-ops": "node rescue-ops/src/server.ts",
+    "test:rescue-ops": "node --test rescue-ops/tests/missionStore.test.ts"
   },
   "devDependencies": {
     "ajv": "^8.17.1"
