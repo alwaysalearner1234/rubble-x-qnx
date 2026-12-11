@@ -1,6 +1,11 @@
 import math
 import random
 
+# Possible injury labels. Only LEG_ENTRAPMENT comes from the team's example;
+# the others are placeholders for a medic to confirm.
+TRAUMA_FLAGS = ["LEG_ENTRAPMENT", "CHEST_COMPRESSION", "HEAD_INJURY", "BLEEDING"]
+
+
 def triage(breathing_rate, responds, surface_temp_c=None):
     """Suggest a triage color for a survivor (SIMULATED, advisory only)."""
 
@@ -53,10 +58,13 @@ def triage(breathing_rate, responds, surface_temp_c=None):
         "advisory": "Simulated. A medic must verify.",
     }
 
+
 def simulate_vitals():
     """Make up vitals for one pretend survivor (SIMULATED)."""
     return {
         "breathing_rate": random.randint(0, 40),
         "responds": random.choice([True, False]),
         "surface_temp_c": round(random.uniform(30.0, 38.0), 1),
+        "heart_rate": random.randint(40, 160),
+        "trauma_flags": random.sample(TRAUMA_FLAGS, random.randint(0, 2)),
     }
