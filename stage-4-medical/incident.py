@@ -50,6 +50,10 @@ def update_status(incident, new_status, note):
     if new_status not in VALID_STATUSES:
         raise ValueError("Unknown status: " + str(new_status))
 
+    # RULE: nobody can be extracted or handed over before a clinician review.
+    if new_status in ["EXTRACTED", "HANDED_OVER"] and "review" not in incident:
+        raise ValueError("Clinician review required before " + new_status)
+
     now = datetime.now().strftime("%H:%M:%S")
 
     incident["status"] = new_status
