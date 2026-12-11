@@ -48,9 +48,9 @@ export interface ModalValues { thermalC: number; acousticDb: number; co2ppm: num
 export function modalValues(pos: Vec3Like, world: SensorWorld): ModalValues {
   const n = world.noise ?? 1
   const t = world.missionMs
-  let thermal = AMBIENT.thermalC
-  let acoustic = AMBIENT.acousticDb
-  let co2 = AMBIENT.co2ppm
+  let thermal: number = AMBIENT.thermalC
+  let acoustic: number = AMBIENT.acousticDb
+  let co2: number = AMBIENT.co2ppm
   for (const s of SOURCES) {
     const d = dist2d(pos, s.position)
     const thermalGain = isOccluded(pos, s, world.clearedObstacles) ? 0 : 1
