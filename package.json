@@ -5,12 +5,20 @@
   "type": "module",
   "scripts": {
     "validate:schemas": "node scripts/validate-schemas.mjs",
+    "test:sim": "node --test \"simulator/tests/*.test.ts\"",
+    "start:sim": "node simulator/src/server.ts",
+    "start:sim:standalone": "node simulator/src/server.ts --standalone",
     "test:agent": "node --test \"ai-agent/tests/*.test.ts\"",
     "start:rescue-ops": "node rescue-ops/src/server.ts",
     "test:rescue-ops": "node --test rescue-ops/tests/missionStore.test.ts"
   },
   "devDependencies": {
-    "ajv": "^8.17.1"
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "ajv": "^8.17.1",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
   }
 }
-
