@@ -12,7 +12,14 @@
     "start:agent:local": "node ai-agent/src/server.ts --local",
     "test:agent": "node --test \"ai-agent/tests/*.test.ts\"",
     "start:rescue-ops": "node rescue-ops/src/server.ts",
-    "test:rescue-ops": "node --test rescue-ops/tests/missionStore.test.ts"
+    "test:rescue-ops": "node --test rescue-ops/tests/missionStore.test.ts",
+    "test:dashboard": "node --test \"dashboard/tests/*.test.ts\"",
+    "build:dashboard": "npm --prefix dashboard run build",
+    "test:e2e": "node --test tests/e2e-scenario.test.ts",
+    "test": "npm run validate:schemas && npm run test:sim && npm run test:agent && npm run test:rescue-ops && npm run test:dashboard && npm run test:e2e && npm run build:dashboard",
+    "setup": "npm install && npm --prefix dashboard install",
+    "start:dashboard": "npm --prefix dashboard run dev",
+    "start:all": "node scripts/start-all.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
