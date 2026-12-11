@@ -8,6 +8,8 @@
     "test:sim": "node --test \"simulator/tests/*.test.ts\"",
     "start:sim": "node simulator/src/server.ts",
     "start:sim:standalone": "node simulator/src/server.ts --standalone",
+    "start:agent": "node ai-agent/src/server.ts",
+    "start:agent:local": "node ai-agent/src/server.ts --local",
     "test:agent": "node --test \"ai-agent/tests/*.test.ts\"",
     "start:rescue-ops": "node rescue-ops/src/server.ts",
     "test:rescue-ops": "node --test rescue-ops/tests/missionStore.test.ts"
