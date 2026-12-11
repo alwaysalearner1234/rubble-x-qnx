@@ -36,6 +36,9 @@ def make_medical_alert(incident, alert_id, timestamp_ms):
     if rate is not None and math.isfinite(rate) and rate >= 0:
         vitals["respirationRateBpm"] = rate
 
+    vitals["heartRateBpm"] = incident["vitals"]["heart_rate"]
+    vitals["traumaFlags"] = incident["vitals"]["trauma_flags"]
+
     return {
         "schemaVersion": "1.0",
         "simulated": True,
