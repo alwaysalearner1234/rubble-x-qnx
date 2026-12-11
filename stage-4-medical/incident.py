@@ -22,6 +22,8 @@ def create_incident(incident_id, location, accessible):
         vitals["breathing_rate"],
         vitals["responds"],
         vitals["surface_temp_c"],
+        vitals["heart_rate"],
+        vitals["trauma_flags"],
     )
 
     # Note the time, so the timeline can say when this happened.

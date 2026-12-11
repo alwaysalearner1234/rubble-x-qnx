@@ -6,8 +6,12 @@ import random
 TRAUMA_FLAGS = ["LEG_ENTRAPMENT", "CHEST_COMPRESSION", "HEAD_INJURY", "BLEEDING"]
 
 
-def triage(breathing_rate, responds, surface_temp_c=None):
+def triage(breathing_rate, responds, surface_temp_c=None,
+           heart_rate=None, trauma_flags=None):
     """Suggest a triage color for a survivor (SIMULATED, advisory only)."""
+
+    if trauma_flags is None:
+        trauma_flags = []
 
     # GUARD: if the breathing reading is missing or broken, don't guess.
     if (
@@ -37,10 +41,21 @@ def triage(breathing_rate, responds, surface_temp_c=None):
         color = "RED"
         reason = "Survivor not responding"
 
-    # YELLOW: breathing normally and responding.
-    else:
+    # YELLOW: breathing a little fast, or fast heart rate, or an injury flag.
+    elif breathing_rate > 20:
         color = "YELLOW"
-        reason = "Breathing normal and responding"
+        reason = "Breathing faster than normal"
+    elif heart_rate is not None and heart_rate > 100:
+        color = "YELLOW"
+        reason = "Heart rate high"
+    elif len(trauma_flags) > 0:
+        color = "YELLOW"
+        reason = "Injury flagged: " + ", ".join(trauma_flags)
+
+    # GREEN: breathing normally, responding, and nothing else flagged.
+    else:
+        color = "GREEN"
+        reason = "Stable: breathing normal, responding, no injuries flagged"
 
     # NOTES: temperature never changes the colour, it only adds a hint.
     notes = []
