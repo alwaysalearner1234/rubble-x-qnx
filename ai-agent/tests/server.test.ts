@@ -251,3 +251,20 @@ test('unknown routes return 404 and the audit log endpoint verifies the chain', 
     assert.equal(typeof log.count, 'number')
   } finally { await w.close() }
 })
+
+test('POST /hazards AFTERSHOCK lifts the sector hazard to >= 60% so the plan advises SPHERICAL, then expires', async () => {
+  const w = await makeWorld()
+  try {
+    assert.equal((await w.get('/plan')).body.plan.suggestedMode, 'CRAWLING')
+    assert.equal((await w.post('/hazards', { hazardId: 'H-03', type: 'AFTERSHOCK', sectorId: 'ZZ' })).status, 400)
+    assert.equal((await w.post('/hazards', { type: 'AFTERSHOCK', sectorId: 'B2' })).status, 400)
+    const r = await w.post('/hazards', { hazardId: 'H-03', type: 'AFTERSHOCK', sectorId: 'B2', durationMs: 20_000 })
+    assert.equal(r.status, 201)
+    assert.equal(r.body.plan.suggestedMode, 'SPHERICAL')
+    assert.ok(r.body.plan.steps.some((s: any) => s.command.type === 'ENTER_UNSTABLE_ZONE'))
+    const b2 = (await w.get('/ranking')).body.ranked.find((z: any) => z.id === 'B2')
+    assert.ok(b2.hazardConfidence >= 60 && b2.hazardConfidence <= 95)
+    w.advance(21_000)
+    assert.equal((await w.get('/plan')).body.plan.suggestedMode, 'CRAWLING')
+  } finally { await w.close() }
+})

@@ -188,6 +188,9 @@ export class DashboardStore {
     if (this.#reported.has(id)) return
     this.#reported.add(id)
     const input = { hazardId: id, type, severity: 'HIGH', sectorId, description }
+    // The agent raises the sector's hazard score during an aftershock and advises SPHERICAL transit.
+    if (type === 'AFTERSHOCK') this.#agent.reportAftershock(sectorId, this.#state.missionMs + 20_000)
+    if (type === 'AFTERSHOCK' && this.#state.links.agent === 'LIVE') void http('POST', `${AGENT}/hazards`, { hazardId: id, type, sectorId, durationMs: 20_000 })
     void this.#opsCall(o => o.reportHazard(input as any), () => http('POST', `${OPS}/hazards`, input), true)
   }
 
@@ -458,7 +461,7 @@ export class DashboardStore {
       if (i.ok) patch.incidents = mergeIncidents(this.#state.incidents, i.body.incidents)
     } else {
       this.#agent.note(t, this.#state.sensors)
-      patch.ranking = this.#agent.ranking(t)
+      patch.ranking = this.#agent.ranking(t, this.#state.missionMs)
       patch.plan = this.#agent.plan(t, this.#state.missionMs)
       patch.approvals = this.#agent.approvals()
     }

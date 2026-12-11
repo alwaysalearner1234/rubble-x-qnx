@@ -39,6 +39,7 @@ npm run start:agent:local    # offline: in-process controller twin, no QEMU or s
 | `POST /approvals` | `{ command, reasoning }`. Holds a consequential command and returns a `PENDING` `hitl_approval` |
 | `PATCH /approvals/:id` | `{ decision: "APPROVED" \| "REJECTED", decidedBy, note? }`. Approved commands go to QNX with the `approvalId`. Decisions are final (409 on repeat) |
 | `POST /commands` | `{ command, reasoning? }`. Safe commands go to QNX now, consequential ones are held |
+| `POST /hazards` | `{ hazardId, type, sectorId, durationMs? }`. An active `AFTERSHOCK` lifts that sector's hazard confidence to at least 60% (still max 95), so the plan advises SPHERICAL and gates `ENTER_UNSTABLE_ZONE`. The dashboard sends H-03 here |
 | `POST /faults/comms-loss` | `{ durationMs }` pauses agent heartbeats to demo H-04 |
 | `WS /events` | `snapshot`, `incident`, `approval`, `command` events |
 
