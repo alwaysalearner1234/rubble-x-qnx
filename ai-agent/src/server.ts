@@ -14,6 +14,7 @@ import type { HitlApproval, MissionCommand, OperatingMode, SensorReadings, Survi
 import { RescueAgent } from './agent.ts'
 import { AuditLog, verifyChain } from './auditLog.ts'
 import { createCameraIncidents } from './camera.ts'
+import { fuse } from './confidence.ts'
 import { isConsequential } from './hitl.ts'
 import { validateMissionCommand, validateSurvivorIncident } from './ingestion.ts'
 import { analyzeSensorReadings } from './pipeline.ts'
@@ -108,12 +109,16 @@ export async function startAgentServer(opts: AgentServerOptions): Promise<AgentS
 
   function noteReadings(s: SensorReadings): void {
     latestSensors = s
-    const p = pose()
-    const sector = sectorAt(p.x, p.z)
-    if (sector) {
-      live.set(sector, s.readings)
-      if (sectorState.get(sector) === 'UNSEARCHED') sectorState.set(sector, 'ACTIVE_SEARCH')
-    }
+    const t = qnx.latestTelemetry()
+    // Only a deployed robot scans. Stale readings carry no new evidence.
+    if (!t || t.controller.state !== 'RUNNING') return
+    if (Object.values(s.readings).some(r => r.status === 'STALE')) return
+    const sector = sectorAt(t.pose.x, t.pose.z)
+    if (!sector) return
+    // Keep the strongest evidence seen in the sector, so a weak reading at its edge does not erase it.
+    const prev = live.get(sector)
+    if (!prev || fuse(s.readings).survivorConfidence >= fuse(prev).survivorConfidence) live.set(sector, s.readings)
+    if (sectorState.get(sector) === 'UNSEARCHED') sectorState.set(sector, 'ACTIVE_SEARCH')
   }
 
   function zones(): ZoneInput[] {
@@ -137,10 +142,10 @@ export async function startAgentServer(opts: AgentServerOptions): Promise<AgentS
     return buildPlan(ranking, qnx.latestTelemetry()?.robotId ?? 'rx-01', mode, now(), Math.max(1, planSeq))
   }
 
-  async function forward(base: string, path: string, body: unknown): Promise<Forward> {
+  async function forward(base: string, path: string, body: unknown, method = 'POST'): Promise<Forward> {
     try {
       const res = await doFetch(`${base}${path}`, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+        method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
         signal: AbortSignal.timeout(opts.forwardTimeoutMs ?? 1500),
       })
       return { ok: res.ok, status: res.status }
@@ -171,7 +176,11 @@ export async function startAgentServer(opts: AgentServerOptions): Promise<AgentS
     log.append('AI_REASONING', { event: 'INCIDENT_INGESTED', incidentId: inc.incidentId, status: inc.status, confidence: inc.confidence }, now())
     broadcast('incident', inc)
     if (!MARKED.has(inc.status) || prev?.status === inc.status) return { incident: inc }
-    const [medical, rescueOps] = await Promise.all([forward(medicalUrl, '/incidents', inc), forward(opsUrl, '/incidents', inc)])
+    // Rescue Ops creates an incident once and takes later status changes as PATCH /incidents/{id}.
+    const toOps = prev && MARKED.has(prev.status)
+      ? forward(opsUrl, `/incidents/${encodeURIComponent(inc.incidentId)}`, { status: inc.status }, 'PATCH')
+      : forward(opsUrl, '/incidents', inc)
+    const [medical, rescueOps] = await Promise.all([forward(medicalUrl, '/incidents', inc), toOps])
     return { incident: inc, forwarded: { medical, rescueOps } }
   }
 
