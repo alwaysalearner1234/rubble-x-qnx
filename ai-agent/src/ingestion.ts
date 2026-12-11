@@ -5,6 +5,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 
 import type {
+  MissionCommand,
   SensorReadings,
   SurvivorIncident,
 } from '../../schemas/ts/index.ts'
@@ -40,6 +41,9 @@ const incidentSchema = JSON.parse(
 // Compile schemas once when this module is loaded.
 const validateSensor = ajv.compile<SensorReadings>(sensorSchema)
 const validateIncident = ajv.compile<SurvivorIncident>(incidentSchema)
+const validateCommand = ajv.compile<MissionCommand>(JSON.parse(
+  readFileSync(new URL('../../schemas/mission_command.schema.json', import.meta.url), 'utf8'),
+))
 
 // Common validation helper.
 function validate<T>(
@@ -69,4 +73,12 @@ export function validateSurvivorIncident(
   input: unknown,
 ): ValidationResult<SurvivorIncident> {
   return validate(validateIncident, input)
+}
+
+// Validate a mission command. Consequential commands carry no approvalId until a human decides, so a placeholder
+// is used for the schema check only.
+export function validateMissionCommand(input: unknown): ValidationResult<MissionCommand> {
+  const probe = typeof input === 'object' && input !== null && !('approvalId' in input) ? { ...input, approvalId: 'pending' } : input
+  const result = validate(validateCommand, probe)
+  return result.ok ? { ok: true, value: input as MissionCommand } : result
 }
