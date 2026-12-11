@@ -65,7 +65,7 @@ export const SOURCES: readonly HeatSource[] = [
   },
   {
     id: 'survivor-2', kind: 'SURVIVOR', position: [18, 0, 4],
-    peak: { thermalC: 33, acousticDb: 48, co2ppm: 1020 }, radius: { thermal: 9, acoustic: 10, co2: 8 },
+    peak: { thermalC: 33, acousticDb: 48, co2ppm: 1200 }, radius: { thermal: 9, acoustic: 10, co2: 8 },
     occludedBy: 'D-02',
   },
   {

@@ -73,3 +73,14 @@ test('medical demo labels every alert and only a clinician sets clinicianApprove
   assert.equal(suggestTriage({ respirationRateBpm: 35, conscious: true }), 'CRITICAL_RED')
   assert.equal(suggestTriage({}), 'UNASSESSED')
 })
+
+test('demo agent advises SPHERICAL in B2 during an aftershock and stops after it ends', () => {
+  const a = new DemoAgent()
+  const t = tel(0, 0, { state: 'IDLE' })
+  assert.equal(a.plan(t, 1000)!.suggestedMode, 'CRAWLING')
+  a.reportAftershock('B2', 20_000)
+  const p = a.plan(t, 5_000)!
+  assert.equal(p.zoneId, 'B2')
+  assert.equal(p.suggestedMode, 'SPHERICAL')
+  assert.equal(a.plan(t, 25_000)!.suggestedMode, 'CRAWLING')
+})

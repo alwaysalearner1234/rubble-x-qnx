@@ -43,10 +43,23 @@ export class DemoAgent {
     }))
   }
 
-  ranking(t: Telemetry | null): RankingView { return rankZones(this.#zones(t)) }
+  #aftershock = new Map<string, number>()
+  /** Same rule as the agent service: an active aftershock lifts the sector's hazard score to >= 60% (max 95). */
+  reportAftershock(sectorId: string, untilMs: number): void { this.#aftershock.set(sectorId, untilMs) }
+
+  ranking(t: Telemetry | null, nowMs = Infinity): RankingView {
+    const r = rankZones(this.#zones(t))
+    const ranked = r.ranked.map(z => {
+      const until = this.#aftershock.get(z.id)
+      if (until === undefined || until <= nowMs || z.hazardConfidence >= 60) return z
+      return { ...z, hazardConfidence: 60, priority: Math.round((z.priority - 0.25 * (60 - z.hazardConfidence)) * 10) / 10 }
+    })
+    ranked.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))
+    return { ranked, excluded: r.excluded }
+  }
 
   plan(t: Telemetry | null, nowMs: number): MissionPlan | null {
-    const ranking = this.ranking(t)
+    const ranking = this.ranking(t, nowMs)
     const mode = t?.operatingMode ?? 'CRAWLING'
     const key = `${ranking.ranked[0]?.id}|${mode}`
     if (key !== this.#planKey) { this.#planKey = key; this.#planSeq++ }

@@ -4,6 +4,7 @@
 //   POST /approvals   { command, reasoning } -> PENDING hitl_approval for a consequential command
 //   PATCH /approvals/:id  { decision: APPROVED | REJECTED, decidedBy, note? }
 //   POST /commands    { command, reasoning? } safe commands go to QNX now, consequential ones are held for a human
+//   POST /hazards     { hazardId, type, sectorId, durationMs? } operator hazard report (H-03 aftershock -> SPHERICAL advice)
 //   POST /faults/comms-loss  { durationMs } demo fault injection (H-04): pauses agent heartbeats
 //   WS   /events      live incident, approval and command events
 // Advisory only: the QNX controller validates everything again. All values are SIMULATED.
@@ -21,7 +22,7 @@ import { analyzeSensorReadings } from './pipeline.ts'
 import { buildPlan, type MissionPlan } from './planner.ts'
 import { LocalQnxClient, WsQnxClient, type QnxLink } from './qnxClient.ts'
 import { PRIOR_SURVEY } from './survey.ts'
-import { rankZones, type SectorState, type ZoneInput } from './zones.ts'
+import { bound, rankZones, type SectorState, type ZoneInput } from './zones.ts'
 import { ACTION_RANGE_M, SECTORS, dist2d, sectorAt, sectorCenter } from '../../simulator/src/core/scenario.ts'
 import { DemoRuntime } from '../../simulator/src/core/demoRuntime.ts'
 
@@ -133,8 +134,28 @@ export async function startAgentServer(opts: AgentServerOptions): Promise<AgentS
     })
   }
 
+  // Operator-reported hazards (e.g. H-03 aftershock). An active aftershock lifts the sector's hazard confidence to at
+  // least AFTERSHOCK_HAZARD_PCT, so the planner suggests SPHERICAL transit and gates ENTER_UNSTABLE_ZONE. Still <= 95.
+  const AFTERSHOCK_HAZARD_PCT = 60
+  const hazards = new Map<string, { hazardId: string; type: string; sectorId: string; untilMs: number }>()
+
+  function currentRanking(): ReturnType<typeof rankZones> {
+    const r = rankZones(zones())
+    const t = now()
+    const shaken = new Set([...hazards.values()].filter(h => h.type === 'AFTERSHOCK' && h.untilMs > t).map(h => h.sectorId))
+    if (shaken.size === 0) return r
+    const ranked = r.ranked.map(z => {
+      if (!shaken.has(z.id) || z.hazardConfidence >= AFTERSHOCK_HAZARD_PCT) return z
+      const hazardConfidence = bound(AFTERSHOCK_HAZARD_PCT)
+      const priority = Math.round((z.priority - 0.25 * (hazardConfidence - z.hazardConfidence)) * 10) / 10
+      return { ...z, hazardConfidence, priority }
+    })
+    ranked.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id))
+    return { ranked, excluded: r.excluded }
+  }
+
   function plan(): MissionPlan | null {
-    const ranking = rankZones(zones())
+    const ranking = currentRanking()
     const top = ranking.ranked[0]
     const mode: OperatingMode = qnx.latestTelemetry()?.operatingMode ?? 'CRAWLING'
     const key = `${top?.id}|${mode}`
@@ -246,7 +267,7 @@ export async function startAgentServer(opts: AgentServerOptions): Promise<AgentS
         })
       }
       if (method === 'GET' && path === '/ranking') {
-        return send(200, { simulated: true, timestampMs: now(), maxConfidence: 95, ...rankZones(zones()) })
+        return send(200, { simulated: true, timestampMs: now(), maxConfidence: 95, ...currentRanking() })
       }
       if (method === 'GET' && path === '/plan') return send(200, { simulated: true, timestampMs: now(), plan: plan() })
       if (method === 'GET' && path === '/audit-log') {
@@ -302,6 +323,20 @@ export async function startAgentServer(opts: AgentServerOptions): Promise<AgentS
         const body = await readBody(req)
         const r = await dispatchCommand(parseCommand(body), String(body.reasoning ?? ''), false)
         return send(r.status, r.body)
+      }
+      if (method === 'POST' && path === '/hazards') {
+        const b = await readBody(req)
+        if (typeof b?.hazardId !== 'string' || !b.hazardId.trim()) throw new HttpError(400, 'hazardId is required')
+        if (typeof b.type !== 'string' || typeof b.sectorId !== 'string' || !SECTORS.some(s => s.id === b.sectorId)) {
+          throw new HttpError(400, 'type and a known sectorId are required')
+        }
+        const ms = b.durationMs === undefined ? 20_000 : Number(b.durationMs)
+        if (!Number.isFinite(ms) || ms <= 0 || ms > 600_000) throw new HttpError(400, 'durationMs must be 1..600000')
+        const h = { hazardId: b.hazardId, type: b.type, sectorId: b.sectorId, untilMs: now() + ms }
+        hazards.set(h.hazardId, h)
+        log.append('AI_REASONING', { event: 'HAZARD_REPORTED', ...h }, now())
+        broadcast('hazard', h)
+        return send(201, { simulated: true, hazard: h, plan: plan() })
       }
       if (method === 'POST' && path === '/faults/comms-loss') {
         const body = await readBody(req)
