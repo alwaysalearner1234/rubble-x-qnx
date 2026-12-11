@@ -1,3 +1,4 @@
+
 // Multi-modal sensor model. Pure functions, no Node imports. Every value is SIMULATED and illustrative.
 // Adapted from rubble-x `src/sensors/sensorModel.ts`: distance decay, occlusion and a small deterministic wobble.
 import type { SensorReadings, SensorStatus } from '../../../schemas/ts/index.ts'
@@ -29,6 +30,7 @@ export function isOccluded(pos: Vec3Like, source: HeatSource, cleared: readonly 
   if (!source.occludedBy || cleared.includes(source.occludedBy)) return false
   const ob = OBSTACLES.find(o => o.id === source.occludedBy)
   if (!ob) return false
+
   // Distance from the obstacle centre to the segment robot -> source (ground plane).
   const ax = pos[0], az = pos[2], bx = source.position[0], bz = source.position[2]
   const dx = bx - ax, dz = bz - az
@@ -36,6 +38,7 @@ export function isOccluded(pos: Vec3Like, source: HeatSource, cleared: readonly 
   const t = len2 === 0 ? 0 : clamp(((ob.center[0] - ax) * dx + (ob.center[2] - az) * dz) / len2, 0, 1)
   const px = ax + t * dx, pz = az + t * dz
   const hit = Math.hypot(ob.center[0] - px, ob.center[2] - pz) < ob.radius
+
   // Standing beside the obstacle or past it (closer to the source than the obstacle) is not occluded.
   const robotToSource = Math.hypot(dx, dz)
   const obstacleToSource = Math.hypot(ob.center[0] - bx, ob.center[2] - bz)
@@ -48,18 +51,44 @@ export interface ModalValues { thermalC: number; acousticDb: number; co2ppm: num
 export function modalValues(pos: Vec3Like, world: SensorWorld): ModalValues {
   const n = world.noise ?? 1
   const t = world.missionMs
-  let thermal = AMBIENT.thermalC
-  let acoustic = AMBIENT.acousticDb
-  let co2 = AMBIENT.co2ppm
+
+  // Explicit number annotations prevent literal-type inference from AMBIENT constants.
+  let thermal: number = AMBIENT.thermalC
+  let acoustic: number = AMBIENT.acousticDb
+  let co2: number = AMBIENT.co2ppm
+
   for (const s of SOURCES) {
     const d = dist2d(pos, s.position)
     const thermalGain = isOccluded(pos, s, world.clearedObstacles) ? 0 : 1
-    thermal = Math.max(thermal, AMBIENT.thermalC + (s.peak.thermalC - AMBIENT.thermalC) * decay(d, s.radius.thermal) * thermalGain)
+
+    thermal = Math.max(
+      thermal,
+      AMBIENT.thermalC +
+        (s.peak.thermalC - AMBIENT.thermalC) *
+          decay(d, s.radius.thermal) *
+          thermalGain,
+    )
+
     // Debris muffles sound and gas a little but does not block them.
     const partial = isOccluded(pos, s, world.clearedObstacles) ? 0.75 : 1
-    acoustic = Math.max(acoustic, AMBIENT.acousticDb + (s.peak.acousticDb - AMBIENT.acousticDb) * decay(d, s.radius.acoustic) * partial)
-    co2 = Math.max(co2, AMBIENT.co2ppm + (s.peak.co2ppm - AMBIENT.co2ppm) * decay(d, s.radius.co2) * partial)
+
+    acoustic = Math.max(
+      acoustic,
+      AMBIENT.acousticDb +
+        (s.peak.acousticDb - AMBIENT.acousticDb) *
+          decay(d, s.radius.acoustic) *
+          partial,
+    )
+
+    co2 = Math.max(
+      co2,
+      AMBIENT.co2ppm +
+        (s.peak.co2ppm - AMBIENT.co2ppm) *
+          decay(d, s.radius.co2) *
+          partial,
+    )
   }
+
   return {
     thermalC: round(thermal + n * 0.2 * Math.sin(t / 700), 1),
     acousticDb: round(acoustic + n * 1.0 * Math.sin(t / 430 + 1), 0),
@@ -70,10 +99,12 @@ export function modalValues(pos: Vec3Like, world: SensorWorld): ModalValues {
 /** Distance in metres to the nearest standing obstacle edge, capped at MAX_LIDAR_M. */
 export function lidarRange(pos: Vec3Like, cleared: readonly string[]): number {
   let min = MAX_LIDAR_M
+
   for (const o of OBSTACLES) {
     if (cleared.includes(o.id)) continue
     min = Math.min(min, Math.max(0, dist2d(pos, o.center) - o.radius))
   }
+
   return round(min, 2)
 }
 
@@ -83,7 +114,11 @@ export function instabilityIndex(pos: Vec3Like, world: SensorWorld): number {
   const wall = OBSTACLES.find(o => o.id === 'wall-h01')!
   const edge = Math.max(0, dist2d(pos, wall.center) - wall.radius)
   let v = 0.8 + 6.2 * decay(edge, 9)
-  if (inWindow(H03, world.missionMs) && sectorAt(pos[0], pos[2]) === 'B2') v += 2
+
+  if (inWindow(H03, world.missionMs) && sectorAt(pos[0], pos[2]) === 'B2') {
+    v += 2
+  }
+
   v += n * 0.2 * Math.sin(world.missionMs / 800)
   return round(clamp(v, 0, 10), 1)
 }
@@ -102,6 +137,7 @@ export function computeReadings(pos: Vec3Like, world: SensorWorld): SensorReadin
   const lidar = lidarRange(pos, world.clearedObstacles)
   const inst = instabilityIndex(pos, world)
   const at = Math.max(0, Math.round(world.missionMs))
+
   return {
     thermal: { value: m.thermalC, unit: 'degC', status: statusFor.thermal(m.thermalC), updatedAtMs: at },
     acoustic: { value: m.acousticDb, unit: 'dB', status: statusFor.acoustic(m.acousticDb), updatedAtMs: at },

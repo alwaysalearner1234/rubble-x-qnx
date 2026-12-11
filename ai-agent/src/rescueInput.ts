@@ -24,13 +24,9 @@ export function processRescueInputs(
   sensorInput: unknown,
   cameraInput: unknown,
 ): RescueInputResult {
-  // Process sensor readings through the existing sensor pipeline.
   const sensorResult = analyzeSensorReadings(sensorInput)
-
-  // Process camera detections through camera validation.
   const cameraResult = createCameraIncidents(cameraInput)
 
-  // Collect errors from either input source.
   const errors: {
     source: 'SENSORS' | 'CAMERA'
     messages: string[]
@@ -50,9 +46,12 @@ export function processRescueInputs(
     })
   }
 
-  // Do not return a successful combined result if either input is invalid.
-  if (errors.length > 0) {
-    return { ok: false, errors }
+  // Explicitly narrow both results before accessing success-only fields.
+  if (!sensorResult.ok || !cameraResult.ok) {
+    return {
+      ok: false,
+      errors,
+    }
   }
 
   return {
