@@ -447,7 +447,9 @@ export class DashboardStore {
 
   // ---- polling -----------------------------------------------------------------------------------------------
   async #poll(): Promise<void> {
-    const [ah, mh, oh] = await Promise.all([http('GET', `${AGENT}/health`), http('GET', `${MEDICAL}/health`), http('GET', `${OPS}/health`)])
+    const [ah, mh0, oh] = await Promise.all([http('GET', `${AGENT}/health`), http('GET', `${MEDICAL}/health`), http('GET', `${OPS}/health`)])
+    // The Medical contract (Stage 4) has no /health. A service that answers 404 there but serves GET /alerts is live.
+    const mh = mh0.ok || mh0.status !== 404 ? mh0 : await http('GET', `${MEDICAL}/alerts`)
     this.#link('agent', ah.ok ? 'LIVE' : 'DEMO')
     this.#link('medical', mh.ok ? 'LIVE' : 'DEMO')
     this.#link('ops', oh.ok ? 'LIVE' : 'DEMO')
