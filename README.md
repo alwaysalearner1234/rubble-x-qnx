@@ -46,7 +46,7 @@ The QNX controller is the safety authority. It rejects unsafe commands, latches 
 | 9000 | QNX controller (or the TypeScript twin with `--standalone`) | `qnx-controller/`, `simulator/src/core/localController.ts` | `ws://:9000/control`, `ws://:9000/telemetry` |
 | 9100 | 3D simulator / sensors | `simulator/` | `ws://:9100/sensors`, `GET /health`, `POST /events` |
 | 9200 | AI rescue agent | `ai-agent/` | `GET /health /ranking /plan /audit-log /approvals /incidents`, `POST /incidents /approvals /commands /hazards`, `PATCH /approvals/{id}`, `ws://:9200/events` |
-| 9300 | Medical intelligence (Python) | Stage 4 branch | `POST /incidents`, `GET /alerts`, `PATCH /alerts/{id}` |
+| 9300 | Medical intelligence (Python 3, standard library only) | `stage-4-medical/` | `POST /incidents`, `GET /alerts`, `PATCH /alerts/{id}` (needs `reviewedBy`) |
 | 9400 | Rescue Ops | `rescue-ops/` | `GET /state`, `POST /incidents /alerts /hazards`, SSE `/events` |
 | 5173 | Operator dashboard | `dashboard/` | Browser UI. Proxies `/api/agent`, `/api/medical`, `/api/ops`, `/api/sim` |
 
@@ -56,7 +56,7 @@ Node 22.18+ or Node 24 (both strip TypeScript types by default). The services ru
 
 ```bash
 npm run setup        # root + dashboard dependencies
-npm run start:all    # controller twin :9000, simulator :9100, agent :9200, ops :9400, dashboard :5173
+npm run start:all    # controller twin :9000, simulator :9100, agent :9200, medical :9300, ops :9400, dashboard :5173
 # open http://localhost:5173
 ```
 
@@ -66,7 +66,7 @@ With the QNX controller already running in QEMU and its bridge forwarded to `loc
 npm run start:all -- --qnx
 ```
 
-Medical (9300) is a separate Python service (#5). Until it runs, the dashboard uses its in-browser stand-in and shows `MED 9300 DEMO`. Each service has a LIVE/DEMO chip in the header. Any service can be stopped and its panel keeps working on a stand-in.
+`start:all` also launches the Medical service (`stage-4-medical/medical_api.py`) when Python 3.8+ is on the PATH. Set `PYTHON=/path/to/python` to choose one, or pass `-- --no-medical` to skip it. Without Python it is skipped, and the dashboard uses its in-browser stand-in and shows `MED 9300 DEMO`. To run it alone: `cd stage-4-medical && python medical_api.py`. Each service has a LIVE/DEMO chip in the header. Any service can be stopped and its panel keeps working on a stand-in.
 
 Single services: `npm run start:sim:standalone`, `npm run start:agent`, `npm run start:agent:local` (offline, in-process controller), `npm run start:rescue-ops`, `npm run start:dashboard`.
 
@@ -110,7 +110,7 @@ It runs on a fake mission clock across the controller twin, sensor engine, agent
 | Controller core (Stage 2A) | Done, host-tested. QNX IPC, the 9000 bridge and QEMU proof are in #2 (Charan) |
 | Simulator (Stage 2B) | Done |
 | AI agent and service layer (Stage 3) | Done |
-| Medical service (Stage 4) | In progress, #5 (Kinster). The dashboard and tests use the contract above |
+| Medical service (Stage 4) | Done, #5 (Kinster). Verified live with the dashboard (chip LIVE, alert, clinician review) |
 | Rescue Ops (Stage 5) | Done |
 | Dashboard (Stage 6) | Done |
 | Validation and evidence (Stage 7) | Tests and docs done. QEMU logs and demo video pending, see `docs/evidence/README.md` |

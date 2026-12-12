@@ -27,7 +27,8 @@ const procs = [
   ['sim', 'node', ['simulator/src/server.ts', ...(useQnx ? [] : ['--standalone'])]],
   ['agent', 'node', ['ai-agent/src/server.ts']],
   ['ops', 'node', ['rescue-ops/src/server.ts']],
-  ['dash', process.platform === 'win32' ? 'npm.cmd' : 'npm', ['--prefix', 'dashboard', 'run', 'dev']],
+  // A fixed command string through the shell (npm is a .cmd on Windows). No user input reaches it.
+  ['dash', 'npm --prefix dashboard run dev', [], { shell: true }],
 ]
 
 let medicalNote = 'medical skipped (--no-medical)'
@@ -43,7 +44,7 @@ if (!args.includes('--no-medical')) {
 }
 
 const children = procs.map(([name, cmd, cmdArgs, opts = {}]) => {
-  const child = spawn(cmd, cmdArgs, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' && cmd.endsWith('.cmd'), ...opts })
+  const child = spawn(cmd, cmdArgs, { stdio: ['ignore', 'pipe', 'pipe'], ...opts })
   const out = buf => { for (const line of buf.toString().split(/\r?\n/)) if (line.trim()) console.log(`[${name}] ${line}`) }
   child.stdout.on('data', out)
   child.stderr.on('data', out)
