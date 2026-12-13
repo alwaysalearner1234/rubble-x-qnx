@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from triage import triage, simulate_vitals
+from triage import triage, simulate_vitals, demo_vitals_for
 
 VALID_STATUSES = [
     "FOUND",
@@ -17,7 +17,12 @@ def create_incident(incident_id, location, accessible):
     """Create a medical incident record for a found survivor (SIMULATED)."""
 
     # Invent vitals, then ask our triage function what it suggests.
-    vitals = simulate_vitals()
+    # The demo survivors get their fixed vitals; everyone else gets seeded ones.
+    vitals = None
+    if isinstance(location, (list, tuple)) and len(location) >= 3:
+        vitals = demo_vitals_for(location)
+    if vitals is None:
+        vitals = simulate_vitals(incident_id)
     result = triage(
         vitals["breathing_rate"],
         vitals["responds"],
