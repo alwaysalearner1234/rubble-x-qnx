@@ -5,6 +5,52 @@ import random
 # the others are placeholders for a medic to confirm.
 TRAUMA_FLAGS = ["LEG_ENTRAPMENT", "CHEST_COMPRESSION", "HEAD_INJURY", "BLEEDING"]
 
+# The two survivors in the team's demo scenario (simulator/src/core/scenario.ts).
+# Heart rate, breathing, consciousness and injuries match SIMULATED_VITALS there.
+# Surface temperature uses each survivor's thermal peak from the same file.
+DEMO_SURVIVORS = [
+    {
+        "position": [6, 0, -4],
+        "vitals": {
+            "breathing_rate": 24,
+            "responds": True,
+            "surface_temp_c": 34.0,
+            "heart_rate": 112,
+            "trauma_flags": ["LEG_ENTRAPMENT"],
+        },
+    },
+    {
+        "position": [18, 0, 4],
+        "vitals": {
+            "breathing_rate": 18,
+            "responds": True,
+            "surface_temp_c": 33.0,
+            "heart_rate": 96,
+            "trauma_flags": [],
+        },
+    },
+]
+
+# Same rule as the dashboard: within 5 metres counts as that survivor.
+DEMO_RADIUS_M = 5
+
+
+def demo_vitals_for(position):
+    """Return fixed vitals if this position is next to a demo survivor.
+
+    Returns None for any other position (or a broken position).
+    """
+    try:
+        for survivor in DEMO_SURVIVORS:
+            sx, _, sz = survivor["position"]
+            distance = math.hypot(position[0] - sx, position[2] - sz)
+            if distance < DEMO_RADIUS_M:
+                fixed = survivor["vitals"]
+                return {**fixed, "trauma_flags": list(fixed["trauma_flags"])}
+    except (TypeError, IndexError, ValueError):
+        return None
+    return None
+
 
 def triage(breathing_rate, responds, surface_temp_c=None,
            heart_rate=None, trauma_flags=None):
@@ -74,12 +120,17 @@ def triage(breathing_rate, responds, surface_temp_c=None,
     }
 
 
-def simulate_vitals():
-    """Make up vitals for one pretend survivor (SIMULATED)."""
+def simulate_vitals(seed=None):
+    """Make up vitals for one pretend survivor (SIMULATED).
+
+    Give it the same seed (we use the incident ID) and you always get the
+    same vitals back. With no seed, the vitals are random every time.
+    """
+    rng = random.Random(seed)
     return {
-        "breathing_rate": random.randint(0, 40),
-        "responds": random.choice([True, False]),
-        "surface_temp_c": round(random.uniform(30.0, 38.0), 1),
-        "heart_rate": random.randint(40, 160),
-        "trauma_flags": random.sample(TRAUMA_FLAGS, random.randint(0, 2)),
+        "breathing_rate": rng.randint(0, 40),
+        "responds": rng.choice([True, False]),
+        "surface_temp_c": round(rng.uniform(30.0, 38.0), 1),
+        "heart_rate": rng.randint(40, 160),
+        "trauma_flags": rng.sample(TRAUMA_FLAGS, rng.randint(0, 2)),
     }
