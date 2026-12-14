@@ -1,64 +1,112 @@
-# QNX 8.0 + QEMU Setup
+# QNX 8.0 + QEMU / VMware Setup
 
-> **Status: UNTESTED.** These steps follow QNX's documented workflow but have not been run in this repository yet. The first person to run them should correct this file and record proof logs under `docs/evidence/` (Stage 7).
+> **Status: VERIFIED on QNX Neutrino RTOS 8.0.0 (`x86_64`).** Runtime (`uname -a`, `pidin`), host-to-guest TCP connectivity (port `9001`), WebSocket control bridge (`ws://localhost:9000/control` ACK), and controller tests have been executed and recorded under `docs/evidence/` (Stage 2A / PR #24).
 
 ## Prerequisites
 
 - A free non-commercial or evaluation QNX licence from <https://www.qnx.com/> (myQNX account).
 - QNX Software Center, used to install **QNX Software Development Platform (SDP) 8.0**.
-- QEMU 7+ (`qemu-system-x86_64`) with hardware acceleration (KVM on Linux, WHPX or HAXM on Windows).
-- Recommended host: Linux or WSL2 (Ubuntu 22.04). The `mkqnximage` tool is most reliable there.
+- Virtualization host: QEMU 7+ (`qemu-system-x86_64` with KVM/WHPX) or VMware Workstation running a QNX 8.0 `x86_64` guest image.
+- Host Node.js 22.18+ or Node 24 for running the WebSocket control bridge (`bridge/server.js`).
 
 ## 1. Install the SDP
 
 1. Install QNX Software Center and sign in.
-2. Install **QNX SDP 8.0** to `~/qnx800`.
-3. Activate the build environment in every shell:
+2. Install **QNX SDP 8.0** to `~/qnx800` (or `C:\Users\<user>\qnx800` on Windows).
+3. Activate the build environment in your shell:
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
 echo $QNX_TARGET   # should print a path under ~/qnx800
 ```
 
-## 2. Create and boot a QEMU image
+## 2. Boot the QNX 8.0 Guest Image (QEMU or VMware)
+
+### Option A: QEMU (`mkqnximage`)
 
 ```bash
 mkdir -p ~/qnx-image && cd ~/qnx-image
 mkqnximage --type=qemu --arch=x86_64 --hostname=rubblex --ssh-ident=$HOME/.ssh/id_rsa.pub --graphics=no --build
-mkqnximage --run            # boots QNX 8.0 in QEMU
+mkqnximage --run --ports=9001:9001   # forwards TCP gateway port 9001 to host
 ```
 
-Once booted, find the guest IP (the script prints it, usually `10.0.2.15` with user networking) and log in:
+### Option B: VMware Workstation (`x86_64` QNX 8.0 VM)
+
+1. Boot the QNX 8.0 `x86_64` guest VM and note its guest IP via `ifconfig` (e.g., `192.168.121.132`).
+2. Verify OS version and active processes inside the guest shell:
 
 ```bash
-ssh root@<guest-ip>
-uname -a            # record this output as proof of QNX 8.0
+uname -a
+# Expected: QNX <hostname> 8.0.0 ... x86pc x86_64
+pidin
 ```
 
-If the image should forward the controller ports to the host, add `--ports=9000:9000` to the `--run` command, or use `mkqnximage --help` for the networking options in your SDP version.
+## 3. Cross-Compile & Start QNX IPC Server + TCP Gateway (Stage 2A)
 
-## 3. Cross-compile the controller (Stage 2A)
+1. Cross-compile the C++17 controller, native QNX IPC server/client, and TCP gateway using QNX SDP 8.0 (`q++`):
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
 cd qnx-controller
 make QNX=1          # uses q++ -Vgcc_ntox86_64_cxx
-scp build/rubblex_ctrl root@<guest-ip>:/tmp/
-ssh root@<guest-ip> /tmp/rubblex_ctrl --port 9000
 ```
 
-## 4. Collect evidence (Stage 7)
+2. Copy the compiled binaries to the QNX 8.0 guest (`/data/home/root/` or `/tmp/`) and launch both the native QNX IPC server and the TCP gateway:
 
-Save to `docs/evidence/`:
+```bash
+scp build/rubblex_ipc_server build/rubblex_tcp_gateway root@<guest-ip>:/data/home/root/
+ssh root@<guest-ip>
+/data/home/root/rubblex_ipc_server &
+/data/home/root/rubblex_tcp_gateway &
+# Output: RUBBLE-X TCP gateway listening on port 9001
+```
 
-- `uname -a` and `pidin info` from the guest.
-- Controller startup log.
-- A telemetry capture showing the E-STOP latch and a rejected command.
+3. Verify host-to-guest connectivity to port `9001` from the host machine:
+
+```powershell
+# Windows PowerShell
+Test-NetConnection <guest-ip> -Port 9001   # TcpTestSucceeded : True
+```
+
+```bash
+# Linux / macOS
+nc -zv <guest-ip> 9001
+```
+
+## 4. Start the Host WebSocket Control Bridge (Port 9000)
+
+From the repository root on the host machine, start `bridge/server.js` pointing at the QNX guest's TCP gateway (`9001`):
+
+```bash
+cd bridge
+QNX_HOST=<guest-ip> QNX_PORT=9001 node server.js
+```
+
+Verify the live WebSocket control endpoint and QNX command ACK round-trip:
+
+```bash
+npx wscat -c ws://localhost:9000/control
+# Connected (press CTRL+C to quit)
+```
+
+With the bridge running on `localhost:9000`, launch the full RUBBLE-X stack connected to live QNX 8.0:
+
+```bash
+npm run start:all -- --qnx
+```
+
+## 5. Evidence Recorded (`docs/evidence/`)
+
+- `uname -a` and `pidin` output confirming QNX 8.0.0 `x86_64` and running `rubblex_ipc_server` / `rubblex_tcp_gateway` processes.
+- Host-to-guest TCP port `9001` connectivity check (`TcpTestSucceeded : True`).
+- WebSocket control connection (`ws://localhost:9000/control`) and QNX command ACK logs.
+- Controller unit/safety test suite output (`all tests passed`).
 
 ## Troubleshooting
 
 | Symptom | Check |
 |---|---|
-| `mkqnximage: command not found` | `source qnxsdp-env.sh` in this shell |
-| QEMU is very slow | Enable KVM/WHPX acceleration |
-| Cannot reach guest from host | Use port forwarding, or check the guest IP with `ifconfig` |
+| `mkqnximage: command not found` | `source qnxsdp-env.sh` in the active shell |
+| QEMU is very slow | Enable KVM (Linux) or WHPX (Windows) hardware acceleration |
+| Host cannot reach guest port `9001` | Check guest IP with `ifconfig`, confirm `rubblex_tcp_gateway` is listed in `pidin`, or forward `--ports=9001:9001` in QEMU |
+| `ws://localhost:9000/control` refuses connection | Ensure `bridge/server.js` is running with `QNX_HOST=<guest-ip>` and `QNX_PORT=9001` |
