@@ -1,6 +1,6 @@
 # RUBBLE-X QNX
 
-A post-earthquake search-and-rescue digital twin. A QNX 8.0 controller (C++17, running in QEMU) supervises a simulated hexapod-to-sphere rescue robot in a collapsed apartment block. An AI agent proposes actions, and a human operator approves the consequential ones.
+A post-earthquake search-and-rescue digital twin. A QNX 8.0 controller (C++17, running in QEMU/VMware x86_64) supervises a simulated hexapod-to-sphere rescue robot in a collapsed apartment block. An AI agent proposes actions, and a human operator approves the consequential ones.
 
 > **SIMULATED — Not a Medical Diagnosis. Not a Certified Safety System.**
 > Every robot pose, sensor reading, survivor, vital sign and triage result is simulated. Survivor and hazard confidence is illustrative and capped at 95%, never 100%. Do not use any part of this for real rescue or medical decisions.
@@ -9,8 +9,9 @@ A post-earthquake search-and-rescue digital twin. A QNX 8.0 controller (C++17, r
 
 ```
                     ┌──────────────────────────────────────────────┐
-                    │  QNX 8.0 guest in QEMU                       │
-                    │  qnx-controller/ (C++17)                     │
+                    │  QNX 8.0 guest (x86_64)                      │
+                    │  qnx-controller/ + bridge/ (C++17 & Node)    │
+                    │  Native IPC · TCP :9001 · WS :9000           │
                     │  E-STOP latch · watchdog · bounds · approvals│
                     │  ws://:9000/control   ws://:9000/telemetry   │
                     └──────▲──────────────────────┬────────────────┘
@@ -37,20 +38,49 @@ A post-earthquake search-and-rescue digital twin. A QNX 8.0 controller (C++17, r
                       └──────────────────────────────────────┘
 ```
 
-The QNX controller is the safety authority. It rejects unsafe commands, latches E-STOP and stops the robot when the heartbeat goes silent. The agent and the dashboard only propose and display. Message formats are JSON Schema 2020-12 in `schemas/`. See `docs/architecture.md` and `docs/api-contracts.md`.
+The QNX controller is the safety authority. It rejects unsafe commands, latches E-STOP, acknowledges control commands over native QNX IPC (`MsgSend`/`MsgReceive`), and stops the robot when the heartbeat goes silent. The agent and the dashboard only propose and display. Message formats are JSON Schema 2020-12 in `schemas/`. See `docs/architecture.md` and `docs/api-contracts.md`.
 
 ## Ports
 
 | Port | Service | Folder | Interface |
 |---|---|---|---|
-| 9000 | QNX controller (or the TypeScript twin with `--standalone`) | `qnx-controller/`, `simulator/src/core/localController.ts` | `ws://:9000/control`, `ws://:9000/telemetry` |
+| 9000 | QNX WebSocket bridge (or the TypeScript twin with `--standalone`) | `bridge/`, `qnx-controller/`, `simulator/src/core/localController.ts` | `ws://:9000/control`, `ws://:9000/telemetry` |
+| 9001 | QNX 8.0 TCP gateway (guest-to-host IPC relay) | `qnx-controller/` | TCP `:9001` (`rubblex_tcp_gateway` -> `rubblex_ipc_server`) |
 | 9100 | 3D simulator / sensors | `simulator/` | `ws://:9100/sensors`, `GET /health`, `POST /events` |
 | 9200 | AI rescue agent | `ai-agent/` | `GET /health /ranking /plan /audit-log /approvals /incidents`, `POST /incidents /approvals /commands /hazards`, `PATCH /approvals/{id}`, `ws://:9200/events` |
 | 9300 | Medical intelligence (Python 3, standard library only) | `stage-4-medical/` | `POST /incidents`, `GET /alerts`, `PATCH /alerts/{id}` (needs `reviewedBy`) |
 | 9400 | Rescue Ops | `rescue-ops/` | `GET /state`, `POST /incidents /alerts /hazards`, SSE `/events` |
 | 5173 | Operator dashboard | `dashboard/` | Browser UI. Proxies `/api/agent`, `/api/medical`, `/api/ops`, `/api/sim` |
 
-## Quickstart
+## QNX 8.0 Build, Runtime & Bridge Setup
+
+Verified on **QNX Neutrino RTOS 8.0.0 (`x86_64`)** running in QEMU / VMware (`uname -a` and `pidin` verified):
+
+1. **Cross-Compile for QNX 8.0 (`q++` / QNX SDP 8.0):**
+   ```bash
+   source ~/qnx800/qnxsdp-env.sh
+   cd qnx-controller
+   make QNX=1
+   ```
+   This builds the real-time safety controller, native QNX IPC server (`rubblex_ipc_server`), IPC client (`rubblex_ipc_client`), and TCP gateway (`rubblex_tcp_gateway`).
+
+2. **Start the QNX 8.0 IPC Server & TCP Gateway on the QNX Guest:**
+   ```bash
+   # On the QNX 8.0 guest (verified via uname -a && pidin):
+   /data/home/root/rubblex_ipc_server &
+   /data/home/root/rubblex_tcp_gateway &   # listens on TCP port 9001
+   ```
+
+3. **Start the Host WebSocket Control Bridge (Port `9000`):**
+   ```bash
+   cd bridge
+   QNX_HOST=<qnx-guest-ip> QNX_PORT=9001 node server.js
+   # Exposes ws://localhost:9000/control and relays commands to QNX with real-time ACK responses
+   ```
+
+See `docs/qnx-qemu-setup.md` and `docs/evidence/README.md` for full setup steps and captured runtime/connectivity evidence.
+
+## Quickstart (Full Stack)
 
 Node 22.18+ or Node 24 (both strip TypeScript types by default). The services run their `.ts` files directly, with no build step.
 
@@ -60,7 +90,7 @@ npm run start:all    # controller twin :9000, simulator :9100, agent :9200, medi
 # open http://localhost:5173
 ```
 
-With the QNX controller already running in QEMU and its bridge forwarded to `localhost:9000`:
+With the QNX 8.0 guest and WebSocket bridge already running on `localhost:9000`:
 
 ```bash
 npm run start:all -- --qnx
@@ -88,7 +118,7 @@ This runs, in order:
 | `test:e2e` | `tests/e2e-scenario.test.ts`, the full canonical scenario below |
 | `build:dashboard` | Type check and production build of the dashboard |
 
-The QNX controller has its own host tests: `cd qnx-controller && make test` (any C++17 compiler).
+The QNX controller has its own host and QNX test suite: `cd qnx-controller && make test` (any C++17 compiler or `q++`).
 
 ### End-to-end scenario (`tests/e2e-scenario.test.ts`)
 
@@ -107,30 +137,27 @@ It runs on a fake mission clock across the controller twin, sensor engine, agent
 | Part | State |
 |---|---|
 | Schemas, contracts, scenario (Stage 1) | Done |
-| Controller core (Stage 2A) | Done, host-tested. QNX IPC, the 9000 bridge and QEMU proof are in #2 (Charan) |
+| QNX 8.0 controller, IPC, TCP gateway & WebSocket bridge (Stage 2A) | Done (#2, PR #24 merged). Verified live on QNX 8.0.0 (`uname -a`, `pidin`, port `9001` gateway, port `9000` WS ACK, controller tests passing) |
 | Simulator (Stage 2B) | Done |
-| AI agent and service layer (Stage 3) | Done |
-| Medical service (Stage 4) | Done, #5 (Kinster). Verified live with the dashboard (chip LIVE, alert, clinician review) |
-| Rescue Ops (Stage 5) | Done |
-| Dashboard (Stage 6) | Done |
-| Validation and evidence (Stage 7) | Tests and docs done. QEMU logs and demo video pending, see `docs/evidence/README.md` |
+| AI agent and service layer (Stage 3) | Done (#4) |
+| Medical service (Stage 4) | Done (#5). Verified live with the dashboard (chip LIVE, alert, clinician review) |
+| Rescue Ops (Stage 5) | Done (#6) |
+| Dashboard (Stage 6) | Done (#7) |
+| Validation and evidence (Stage 7) | 107 automated tests, QNX runtime proof & docs done; final `< 3 min` demo video link pending in `docs/evidence/README.md` (#8) |
 
-Until `docs/evidence/` holds the QEMU captures, the controller is "built for QNX 8.0, verified on host".
+## Team & Contributions
 
-## Team
-
-| Name | Role |
+| Name | Role & Key Contributions |
 |---|---|
-| Lidiya (`@alwaysalearner1234`) | Tech lead. Schemas, controller core, simulator, agent core, dashboard, validation |
-| Charan | QNX 8.0 IPC (`MsgSend`/`MsgReceive`), 9000 WebSocket bridge, QEMU proof (#2) |
-| Avni Uraon | AI agent ingestion and service layer, dashboard (#4, #7) |
-| Kinster | Medical intelligence service on 9300 (#5) |
-| Raghvendra Dubey | Rescue Ops and sector tracking on 9400 (#6) |
+| **Lidiya** (`@alwaysalearner1234`) | **Tech Lead & System Architect** — JSON Schema 2020-12 contracts (`schemas/`), deterministic C++17 safety controller core, 3D simulator & sensor engine, AI ranking/audit core, unified React/Three.js operator dashboard, 107-test validation suite, and repository integration |
+| **Charan** | **QNX 8.0 RTOS & IPC Lead (`#2`, PR #24)** — QNX 8.0 native IPC server/client (`MsgSend`/`MsgReceive`), TCP gateway (port `9001`), WebSocket control bridge (`bridge/`, port `9000`), command ACK handling, and live QNX 8.0 runtime/connectivity/controller test evidence |
+| **Avni Uraon** | **AI Agent & Dashboard Integration (`#4`, `#7`)** — AI rescue agent ingestion pipeline, REST/WebSocket service layer (`ai-agent/`, port `9200`), and operator dashboard telemetry/HITL components |
+| **Kinster** | **Medical Intelligence Lead (`#5`)** — Python 3 medical triage microservice (`stage-4-medical/`, port `9300`) with `POST /incidents`, `GET /alerts`, clinician review enforcement (`PATCH /alerts/{id}`), and simulation safety banners |
+| **Raghvendra Dubey** | **Rescue Operations Lead (`#6`)** — Rescue Ops sector-tracking, hazard/incident ingestion, and survivor extraction queue microservice (`rescue-ops/`, port `9400`) with real-time SSE updates |
 
 ## Docs
 
 - [Architecture](docs/architecture.md), [API contracts](docs/api-contracts.md), [schemas](schemas/)
-- [Demo scenario](docs/demo-scenario.md) and [demo video script](docs/DEMO_SCRIPT.md)
 - [QNX 8.0 + QEMU setup](docs/qnx-qemu-setup.md) and [evidence checklist](docs/evidence/README.md)
 - Per-service READMEs: [simulator](simulator/README.md), [ai-agent](ai-agent/README.md), [rescue-ops](rescue-ops/README.md), [dashboard](dashboard/README.md)
 
