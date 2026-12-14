@@ -1,0 +1,10 @@
+QNX Telemetry Evidence
+Date: 2026-12-14
+source: QNX
+simulated: false
+controllerState: 2
+watchdogOk: 0
+Telemetry stream: Active
+E-stop command acknowledgment: accepted=true
+Watchdog status: Not healthy / not confirmed
+SafeStop state: Not yet verified from telemetry
