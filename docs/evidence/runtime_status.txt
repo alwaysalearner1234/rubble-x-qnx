@@ -1,0 +1,9 @@
+RUBBLE-X QNX 8.0 Runtime Evidence
+Date: 2026-12-13
+QNX runtime processes: Running (ipc_server, tcp_gateway, rubblex confirmed via pidin ar)
+uname evidence: docs/evidence/uname.txt
+Port 9000 WebSocket bridge: Running
+Heartbeat ACK: HEARTBEAT_OK observed
+Telemetry: Received
+Watchdog: watchdogOk=0 observed; investigation pending
+E-stop log: Not yet captured

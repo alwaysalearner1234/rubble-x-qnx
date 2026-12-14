@@ -1,0 +1,12 @@
+E-STOP TEST RESULT - 14 DEC 2026
+QNX Gateway: 192.168.121.132:9001
+WebSocket Bridge: localhost:9000
+Command: E-STOP (type 4)
+QNX ACK: accepted=true
+Reject Reason: 0
+Raw ACK: ACK 1 0 bridge-command
+Telemetry Source: QNX
+Simulated: false
+Telemetry State: 2 = SAFE_STOP
+Watchdog OK: 0
+ESTOP telemetry transition: Not verified
